@@ -23,6 +23,14 @@ private:
     std::optional<int> column_;
 };
 
+// SyntaxError signals source text the lexer or parser cannot accept. The
+// message already includes the location, e.g. "Unexpected ']' at line 1,
+// column 8."; line() and column() hold the same position.
+class SyntaxError : public MiniLabError {
+public:
+    using MiniLabError::MiniLabError;
+};
+
 // DimensionError signals that operand shapes do not fit an operation,
 // e.g. adding a 2x2 to a 3x1. The message always names the shapes involved.
 class DimensionError : public MiniLabError {

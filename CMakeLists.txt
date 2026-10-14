@@ -15,6 +15,7 @@ option(MINILAB_BUILD_TESTS "Build the GoogleTest suite" ON)
 add_library(minilab_core
   core/src/Errors.cpp
   core/src/Matrix.cpp
+  core/src/Lexer.cpp
 )
 target_include_directories(minilab_core PUBLIC core/include)
 target_compile_options(minilab_core PRIVATE
@@ -41,6 +42,7 @@ if(MINILAB_BUILD_TESTS)
   enable_testing()
   add_executable(minilab_tests
     tests/test_matrix.cpp
+    tests/test_lexer.cpp
   )
   target_link_libraries(minilab_tests PRIVATE minilab_core GTest::gtest_main)
   target_compile_options(minilab_tests PRIVATE
