@@ -1,0 +1,1 @@
+This project is built from SPEC.md. Always read SPEC.md before starting work and follow its working rules. Build only the milestone I ask for, then stop and report.
