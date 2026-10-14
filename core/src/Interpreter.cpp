@@ -63,7 +63,9 @@ std::vector<VariableInfo> Interpreter::variables() const {
     std::vector<VariableInfo> infos;
     for (const auto& [name, value] : evaluator_.environment().variables()) {
         const Matrix<double>& m = value.matrix();
-        infos.push_back({name, m.rows(), m.cols(), Formatter::preview(m)});
+        VariableInfo info{name, m.rows(), m.cols(), Formatter::preview(m), std::nullopt};
+        if (m.numel() <= kVariableDataLimit) info.data = m;
+        infos.push_back(std::move(info));
     }
     return infos;
 }

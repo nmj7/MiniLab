@@ -159,3 +159,31 @@ working rules, the default is MATLAB's behavior.
   running MATLAB. Cases where MiniLab is known to differ from MATLAB's exact digits are left out:
   for example, MATLAB prints `det([1 2; 3 4])` as `-2.0000` (LU round-off), while MiniLab's
   elimination gives exactly `-2`.
+
+## Milestone 5: WebAssembly bridge
+
+- **JSON lives in a plain C++ class.** `wasm/MiniLabSession.{hpp,cpp}` wraps one `Interpreter` and
+  produces the JSON strings; it has no Emscripten dependency, so `tests/test_session.cpp` checks
+  the exact JSON natively. `wasm/bindings.cpp` only exposes that class with Embind. The core
+  library stays free of JSON and browser code.
+- **JSON key order** follows the spec (`ok`, `outputs`, `warnings`, `error`, `plot`) by using
+  `nlohmann::ordered_json`.
+- **Non-finite numbers.** JSON cannot represent Inf or NaN. In `variables()` `data`, they are the
+  strings `"Inf"`, `"-Inf"` and `"NaN"`, so the matrix view can show them; in `plot` arrays they
+  are `null`, which Plotly draws as a gap.
+- **`data` limit lives in the core** as `kVariableDataLimit = 100`: `VariableInfo` carries an
+  optional copy of the matrix only for matrices of at most 100 elements, so listing a workspace
+  never copies large matrices.
+- **Module name.** The ES6 factory is exported as `createMiniLab` (`-sEXPORT_NAME`), imported as
+  `import createMiniLab from "./minilab.js"`. Beyond the spec's flags, the build uses `-lembind`
+  for Embind. `-fexceptions` is applied to every target in the Emscripten build (core included),
+  since Emscripten disables exceptions by default and the interpreter reports errors with them.
+- **Generated files are not committed.** `web/src/engine/minilab.js` and `minilab.wasm` are build
+  outputs (in `.gitignore`); CI builds them in the `web` job.
+- **Emscripten version.** Built and tested locally with Emscripten 6.0.12 (Homebrew); CI pins
+  `mymindstorm/setup-emsdk` to the same version.
+- **Extra WebAssembly check.** Besides the required Node smoke test (`wasm/smoke_test.mjs`),
+  `wasm/golden_test.mjs` runs every golden case through the WebAssembly build, to show the
+  browser and the native CLI print identical text. Both run in the CI `web` job.
+- **CI `web` job scope.** For now it builds the module and runs the two Node checks. `npm ci`,
+  Vitest and `npm run build` are added in Milestone 6, when `web/` exists.

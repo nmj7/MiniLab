@@ -30,13 +30,18 @@ struct Result {
     std::optional<PlotData> plot;
 };
 
-// A workspace row: a variable's name, shape and a short preview.
+// A workspace row: a variable's name, shape and a short preview. `data` holds
+// the full matrix only when it has at most kVariableDataLimit elements, so
+// listing a workspace with large matrices stays cheap.
 struct VariableInfo {
     std::string name;
     std::size_t rows = 0;
     std::size_t cols = 0;
     std::string preview;
+    std::optional<Matrix<double>> data;
 };
+
+constexpr std::size_t kVariableDataLimit = 100;
 
 // Every line of a Result as the CLI prints it: warnings, then outputs, then
 // the error, each followed by a newline. Plot data is not included.

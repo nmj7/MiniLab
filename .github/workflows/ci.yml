@@ -15,3 +15,25 @@ jobs:
         run: cmake --build build -j 4
       - name: Test
         run: ctest --test-dir build --output-on-failure
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 6.0.12
+          actions-cache-folder: emsdk-cache
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Configure WebAssembly build
+        run: emcmake cmake -S . -B build-wasm -DCMAKE_BUILD_TYPE=Release
+      - name: Build WebAssembly module
+        run: cmake --build build-wasm -j 4
+      - name: Smoke test the module in Node
+        run: node wasm/smoke_test.mjs
+      - name: Run golden cases through WebAssembly
+        run: node wasm/golden_test.mjs
