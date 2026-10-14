@@ -45,10 +45,7 @@ public:
         cols_ = rows_ == 0 ? 0 : rows.begin()->size();
         data_.reserve(rows_ * cols_);
         for (const auto& row : rows) {
-            if (row.size() != cols_) {
-                throw DimensionError(
-                    "Dimensions of arrays being concatenated are not consistent.");
-            }
+            if (row.size() != cols_) throw concatenationError();
             data_.insert(data_.end(), row.begin(), row.end());
         }
         if (cols_ == 0) rows_ = 0;  // [ [] ] collapses to the empty matrix
@@ -61,6 +58,45 @@ public:
     }
 
     static Matrix scalar(T value) { return Matrix(1, 1, value); }
+
+    // Horizontal concatenation [a, b, ...]. Empty parts are skipped, as in
+    // MATLAB; the rest must all have the same number of rows.
+    static Matrix horzcat(const std::vector<Matrix>& parts) {
+        std::vector<const Matrix*> kept = nonEmpty(parts);
+        if (kept.empty()) return Matrix();
+        const std::size_t rows = kept.front()->rows_;
+        std::size_t cols = 0;
+        for (const Matrix* p : kept) {
+            if (p->rows_ != rows) throw concatenationError();
+            cols += p->cols_;
+        }
+        Matrix result(rows, cols);
+        std::size_t offset = 0;
+        for (const Matrix* p : kept) {
+            for (std::size_t i = 0; i < rows; ++i) {
+                std::copy_n(&p->data_[i * p->cols_], p->cols_, &result.data_[i * cols + offset]);
+            }
+            offset += p->cols_;
+        }
+        return result;
+    }
+
+    // Vertical concatenation [a; b; ...]. Empty parts are skipped; the rest
+    // must all have the same number of columns.
+    static Matrix vertcat(const std::vector<Matrix>& parts) {
+        std::vector<const Matrix*> kept = nonEmpty(parts);
+        if (kept.empty()) return Matrix();
+        const std::size_t cols = kept.front()->cols_;
+        std::size_t rows = 0;
+        for (const Matrix* p : kept) {
+            if (p->cols_ != cols) throw concatenationError();
+            rows += p->rows_;
+        }
+        Matrix result(rows, cols);
+        auto out = result.data_.begin();
+        for (const Matrix* p : kept) out = std::copy(p->data_.begin(), p->data_.end(), out);
+        return result;
+    }
 
     // ---- Shape ------------------------------------------------------------
 
@@ -173,6 +209,20 @@ public:
         return result;
     }
 
+    // Square matrix to a non-negative integer power, by repeated squaring.
+    // power(0) is the identity.
+    Matrix power(unsigned long long exponent) const {
+        requireSquare();
+        Matrix result = identity(rows_);
+        Matrix base = *this;
+        while (exponent > 0) {
+            if (exponent & 1u) result = result.multiply(base);
+            exponent >>= 1u;
+            if (exponent > 0) base = base.multiply(base);
+        }
+        return result;
+    }
+
     Matrix transpose() const {
         Matrix result(cols_, rows_);
         for (std::size_t i = 0; i < rows_; ++i) {
@@ -277,6 +327,18 @@ public:
     }
 
 private:
+    static DimensionError concatenationError() {
+        return DimensionError("Dimensions of arrays being concatenated are not consistent.");
+    }
+
+    static std::vector<const Matrix*> nonEmpty(const std::vector<Matrix>& parts) {
+        std::vector<const Matrix*> kept;
+        for (const Matrix& p : parts) {
+            if (!p.isEmpty()) kept.push_back(&p);
+        }
+        return kept;
+    }
+
     void checkBounds(std::size_t i, std::size_t j) const {
         if (i >= rows_ || j >= cols_) {
             throw IndexError("Index (" + std::to_string(i + 1) + "," + std::to_string(j + 1) +

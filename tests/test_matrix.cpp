@@ -369,3 +369,31 @@ TEST(MatrixInt, DimensionErrorsMatchDouble) {
     expectError<DimensionError>([] { (void)(MI(2, 2) * MI(1, 3)); },
                                 "Incorrect dimensions for matrix multiplication. Inner dimensions must agree (2x2 * 1x3).");
 }
+
+// ---- Concatenation and power ---------------------------------------------------
+
+TEST(MatrixConcat, Horizontal) {
+    EXPECT_EQ(M::horzcat({M{{1}, {2}}, M{{3, 4}, {5, 6}}}), (M{{1, 3, 4}, {2, 5, 6}}));
+    EXPECT_EQ(M::horzcat({M(), M{{7}}}), (M{{7}}));  // empties are skipped
+    EXPECT_TRUE(M::horzcat({}).isEmpty());
+}
+
+TEST(MatrixConcat, Vertical) {
+    EXPECT_EQ(M::vertcat({M{{1, 2}}, M{{3, 4}, {5, 6}}}), (M{{1, 2}, {3, 4}, {5, 6}}));
+    EXPECT_EQ(M::vertcat({M{{1, 2}}, M(1, 0)}), (M{{1, 2}}));
+}
+
+TEST(MatrixConcat, InconsistentShapesThrow) {
+    const std::string msg = "Dimensions of arrays being concatenated are not consistent.";
+    expectError<DimensionError>([] { (void)M::horzcat({M(2, 1), M(3, 1)}); }, msg);
+    expectError<DimensionError>([] { (void)M::vertcat({M(1, 2), M(1, 3)}); }, msg);
+}
+
+TEST(MatrixPower, IntegerPowers) {
+    M a{{1, 1}, {1, 0}};
+    EXPECT_EQ(a.power(0), M::identity(2));
+    EXPECT_EQ(a.power(1), a);
+    EXPECT_EQ(a.power(5), a * a * a * a * a);
+    EXPECT_EQ((MI{{2, 0}, {0, 3}}).power(3), (MI{{8, 0}, {0, 27}}));
+    expectError<DimensionError>([] { (void)M(2, 3).power(2); }, "Matrix must be square (2x3).");
+}

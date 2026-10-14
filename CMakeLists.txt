@@ -18,6 +18,10 @@ add_library(minilab_core
   core/src/Lexer.cpp
   core/src/Ast.cpp
   core/src/Parser.cpp
+  core/src/Formatter.cpp
+  core/src/Builtins.cpp
+  core/src/Evaluator.cpp
+  core/src/Interpreter.cpp
 )
 target_include_directories(minilab_core PUBLIC core/include)
 target_compile_options(minilab_core PRIVATE
@@ -46,6 +50,8 @@ if(MINILAB_BUILD_TESTS)
     tests/test_matrix.cpp
     tests/test_lexer.cpp
     tests/test_parser.cpp
+    tests/test_formatter.cpp
+    tests/test_evaluator.cpp
   )
   target_link_libraries(minilab_tests PRIVATE minilab_core GTest::gtest_main)
   target_compile_options(minilab_tests PRIVATE
@@ -53,4 +59,12 @@ if(MINILAB_BUILD_TESTS)
 
   include(GoogleTest)
   gtest_discover_tests(minilab_tests)
+
+  # The CLI must reproduce the spec's example session line for line.
+  add_test(NAME cli_spec_session
+    COMMAND ${CMAKE_COMMAND}
+      -DCLI=$<TARGET_FILE:minilab>
+      -DINPUT=${CMAKE_CURRENT_SOURCE_DIR}/tests/cli/spec_session.m
+      -DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/tests/cli/spec_session.out
+      -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/cli/run_cli_test.cmake)
 endif()

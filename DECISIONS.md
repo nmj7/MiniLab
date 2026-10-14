@@ -66,3 +66,49 @@ working rules, the default is MATLAB's behavior.
   `Value` (a wrapper around `Matrix<double>`) was added now; Milestone 3 fills it out.
 - **A `StmtVisitor` for statements.** The spec names a visitor only for expressions. Statements use
   the same pattern, with `void` results, so the evaluator dispatches on statement type the same way.
+
+## Milestone 3: evaluator and CLI
+
+- **`inv` is registered early.** The example session that Milestone 3 must reproduce calls
+  `inv(A)`, but built-ins are Milestone 4. The `BuiltinRegistry` (with argument-count checks) is in
+  place now with only `inv`; the rest of the minimum set arrives in Milestone 4.
+- **Indexing is stubbed.** `A(1)` on a variable and `A(1) = v` raise
+  `Indexing into variables is not supported yet.` / `Indexed assignment is not supported yet.`
+  until Milestone 4.
+- **Compact display.** Output follows the spec's session: `name =` on one line, the values on the
+  next, no blank lines (MATLAB's `format compact`). Scalars use the same layout (`x =\n     5`).
+- **Column widths (MATLAB `format short`).** Integer matrices use 6-character columns while every
+  value is below 1000, and 12-character columns beyond; non-integers use `%.4f` in 10-character
+  columns. Columns widen to keep at least a two-space gap. An exact zero in a decimal matrix
+  prints as `0`, and `-0` prints as `0`, as in MATLAB.
+- **Exponent notation instead of a scale factor.** MATLAB prints matrices with large or tiny
+  non-integers as `1.0e+03 *` followed by scaled values. MiniLab prints each element in `%.4e`
+  instead (used for non-integers at or above 1000 or below 0.001, and integers at or above 1e9).
+  Scalars match MATLAB; matrices in this range do not.
+- **No column wrapping.** Wide matrices print on one line per row; MATLAB splits them into
+  "Columns 1 through 8" blocks at the terminal width.
+- **All empty matrices display as `[]`**, including `1x0` results such as `1:0`, which MATLAB shows
+  as `1×0 empty double row vector`.
+- **A bare variable name** (`x`) displays as `x = ...` and does not change `ans`, as in MATLAB.
+- **Error and warning text in `Result` includes the prefix** (`Error: ...`, `Warning: ...`) so the
+  CLI and the browser print the formatter's text unchanged. A statement's warnings print before
+  its output, as MATLAB does.
+- **Multi-statement input stops at the first error**; earlier statements keep their effects and
+  output, as when MATLAB runs a script. A syntax error anywhere in the input runs nothing.
+- **Failure guard.** `Evaluator::execute` snapshots the environment before each statement and
+  restores it if the statement throws, as the spec asks.
+- **Messages without a spec wording:**
+  - `Right division requires a scalar divisor (2x2 / 2x2).` (matrix `/` is a stretch goal)
+  - `Incorrect dimensions for raising a matrix to a power (2x3 ^ 1x1). Use .^ for element-wise power.`
+  - `Matrix power requires a non-negative integer exponent.`
+  - `Range operands must be scalars (got 1x2).` MATLAB instead uses the first element with a
+    warning; the spec says range operands are scalars.
+  - `Not enough input arguments for 'inv'.` (the counterpart of the spec's "Too many" message)
+- **Singular `A\b`** warns and returns an Inf matrix of the result's shape, like `inv`.
+- **Ranges** compute the element count with a small tolerance and build values from both ends,
+  so `0:0.1:1` has 11 elements and ends exactly at 1, as in MATLAB.
+- **CLI.** When stdin is not a terminal, each command is echoed after `>> `, so
+  `minilab < session.m` prints a transcript; the `cli_spec_session` test compares that transcript
+  with the spec's session byte for byte. The CLI reads one line per command (no multi-line
+  brackets yet) and stops on `exit`, `quit` or end of input. Errors print to stdout so the
+  transcript stays in order.

@@ -1,0 +1,18 @@
+>> A = [1 2; 3 4]
+A =
+     1     2
+     3     4
+>> B = A' * A;
+>> x = inv(A) * [5; 6]
+x =
+   -4.0000
+    4.5000
+>> A .* A
+ans =
+     1     4
+     9    16
+>> v = 1:5
+v =
+     1     2     3     4     5
+>> A * [1 2 3]
+Error: Incorrect dimensions for matrix multiplication. Inner dimensions must agree (2x2 * 1x3).

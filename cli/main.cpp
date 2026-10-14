@@ -1,17 +1,53 @@
-// Native entry point for MiniLab. Milestone 1 ships only the matrix engine,
-// so this prints a version banner; the REPL arrives with the evaluator.
+// Native command-line REPL for MiniLab. Reads one line at a time, runs it
+// through the Interpreter facade, and prints the same text the browser shows.
+//
+// When input is piped rather than typed, each command is echoed after the
+// ">> " prompt, so `minilab < session.m` prints a full transcript.
+#include <cstdio>
 #include <iostream>
 #include <string>
 
-#include "minilab/Matrix.hpp"
+#include <unistd.h>
+
+#include "minilab/Interpreter.hpp"
+
+namespace {
+
+void printResult(const minilab::Result& result) {
+    for (const std::string& warning : result.warnings) std::cout << warning << '\n';
+    for (const minilab::OutputEntry& output : result.outputs) std::cout << output.text << '\n';
+    if (result.error) std::cout << *result.error << '\n';
+}
+
+bool isBlank(const std::string& line) {
+    return line.find_first_not_of(" \t\r") == std::string::npos;
+}
+
+}  // namespace
 
 int main(int argc, char** argv) {
     if (argc > 1 && std::string(argv[1]) == "--version") {
         std::cout << "minilab 0.1.0\n";
         return 0;
     }
-    const auto a = minilab::Matrix<double>{{1, 2}, {3, 4}};
-    std::cout << "MiniLab 0.1.0 (matrix engine only; interpreter not built yet)\n"
-              << "det([1 2; 3 4]) = " << a.determinant() << "\n";
+
+    const bool interactive = isatty(fileno(stdin)) != 0;
+    if (interactive) {
+        std::cout << "MiniLab 0.1.0. Type exit or quit to leave.\n";
+    }
+
+    minilab::Interpreter interpreter;
+    std::string line;
+    while (true) {
+        if (interactive) std::cout << ">> " << std::flush;
+        if (!std::getline(std::cin, line)) break;
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (!interactive) std::cout << ">> " << line << '\n';
+
+        if (isBlank(line)) continue;
+        if (line == "exit" || line == "quit") break;
+        printResult(interpreter.evaluate(line));
+    }
+    if (interactive) std::cout << '\n';
     return 0;
 }

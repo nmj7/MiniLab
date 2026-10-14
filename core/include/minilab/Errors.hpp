@@ -52,4 +52,18 @@ public:
     using MiniLabError::MiniLabError;
 };
 
+// UndefinedNameError signals a name that is neither a variable nor a
+// built-in function.
+class UndefinedNameError : public MiniLabError {
+public:
+    using MiniLabError::MiniLabError;
+};
+
+// ArgumentError signals a built-in called with the wrong number or kind of
+// arguments.
+class ArgumentError : public MiniLabError {
+public:
+    using MiniLabError::MiniLabError;
+};
+
 }  // namespace minilab
