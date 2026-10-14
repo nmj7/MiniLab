@@ -70,11 +70,9 @@ working rules, the default is MATLAB's behavior.
 ## Milestone 3: evaluator and CLI
 
 - **`inv` is registered early.** The example session that Milestone 3 must reproduce calls
-  `inv(A)`, but built-ins are Milestone 4. The `BuiltinRegistry` (with argument-count checks) is in
-  place now with only `inv`; the rest of the minimum set arrives in Milestone 4.
-- **Indexing is stubbed.** `A(1)` on a variable and `A(1) = v` raise
-  `Indexing into variables is not supported yet.` / `Indexed assignment is not supported yet.`
-  until Milestone 4.
+  `inv(A)`, but built-ins are Milestone 4. The `BuiltinRegistry` (with argument-count checks) was
+  added in Milestone 3 with only `inv`; Milestone 4 completed the set.
+- **Indexing was stubbed in Milestone 3** and implemented in Milestone 4.
 - **Compact display.** Output follows the spec's session: `name =` on one line, the values on the
   next, no blank lines (MATLAB's `format compact`). Scalars use the same layout (`x =\n     5`).
 - **Column widths (MATLAB `format short`).** Integer matrices use 6-character columns while every
@@ -112,3 +110,52 @@ working rules, the default is MATLAB's behavior.
   with the spec's session byte for byte. The CLI reads one line per command (no multi-line
   brackets yet) and stops on `exit`, `quit` or end of input. Errors print to stdout so the
   transcript stays in order.
+
+## Milestone 4: indexing, built-ins and errors
+
+- **Indexing beyond the spec's minimum.** Besides `A(i, j)`, `A(i)` and `:`, indices may be vectors
+  or ranges (`A([1 2], 2)`, `v(2:4)`), as in MATLAB. A linear index into a vector keeps the vector's
+  orientation; otherwise the result takes the index's shape; `A(:)` is a column. `A()` returns `A`.
+- **No `end` inside indices.** `A(end)` is not in the spec and is not supported (`end` is an
+  ordinary, undefined name).
+- **No growth by assignment** (a stretch goal). Assigning outside the matrix raises the same
+  `Index (r,c) exceeds matrix dimensions (RxC).` error as reading, and assigning into an undefined
+  variable raises `Unrecognized function or variable 'B'.` (MATLAB would create or grow it).
+- **Assignment size rule.** The right side must be a scalar or have as many elements as the
+  selection; values are written in column-major order. Mismatch message:
+  `Unable to perform assignment because the left side is 1x2 and the right side is 1x3.`
+- **Other index messages.** A linear index past the end says `Index (5) exceeds matrix dimensions (2x2).`
+  (same shape as the spec's 2-D message). A zero, negative or fractional index says
+  `Index in position 1 is invalid. Array indices must be positive integers.` (MATLAB adds
+  "or logical values"; there are no logicals here). More than two indices are rejected.
+- **Built-ins that return nothing.** `clear`, `who`, `plot` and `rng` return no value. As a statement
+  they leave `ans` alone; used inside an expression they raise
+  `Too many output arguments for 'clear'.`
+- **`rand` seed option is `rng(seed)`**, MATLAB's mechanism. Every session starts from seed 0, so
+  `rand` is reproducible by default. The generator is `std::mt19937_64` with 53-bit doubles in
+  (0, 1), filled in column-major order. Values are deterministic across platforms but do not
+  match MATLAB's numbers.
+- **Accepted argument forms.** `zeros`, `ones`, `eye` and `rand` accept `()`, `(n)`, `(m, n)` and
+  `([m n])`; negative sizes mean 0 and fractional sizes are an error (`Size inputs must be integers.`).
+  `sum` and `mean` accept a dimension argument (1 or 2). `max`/`min` accept a second matrix for an
+  element-wise result and ignore NaN. `size(A, dim)` is supported. `linspace` defaults to 100 points.
+  `reshape` accepts `(A, m, n)` or `(A, [m n])` and keeps column-major order.
+- **`norm`.** `norm(v)` is the Euclidean length and `norm(v, p)` supports p >= 1 and +/-Inf. For a
+  matrix, `norm(A)` is the 2-norm, computed as the square root of the largest eigenvalue of `A'*A`
+  with the Jacobi method (no SVD); `norm(A, 1)` and `norm(A, Inf)` are also supported.
+- **Empty reductions follow MATLAB:** `sum([])` is 0, `mean([])` is NaN, `max([])` is `[]`.
+- **No complex numbers.** `sqrt(-1)` and `log(-1)` return NaN where MATLAB returns complex values.
+- **Constants.** `pi`, `e`, `Inf`, `NaN`, plus lowercase `inf` and `nan` as in MATLAB. `e` is not a
+  MATLAB constant but the spec lists it. Variables shadow constants and functions.
+- **`who` output** is `Your variables are:` followed by the names on one line, separated by two
+  spaces (MATLAB pads names into columns). Built-in text is returned as an output entry with
+  kind `"text"`.
+- **The CLI prints a notice for plots:** `Plot created with N points. Plots are shown in the web workspace.`
+- **`clear` takes no arguments.** MATLAB's `clear x` uses command syntax with a string argument;
+  neither is supported, so `clear` always removes every variable.
+- **Golden test format.** Each line of a `.m` file runs as its own command in one session, like
+  typing it into the CLI, so a case can show an error and continue. Expected outputs were written
+  by hand from hand-computed values and MATLAB's documented behavior; they were not produced by
+  running MATLAB. Cases where MiniLab is known to differ from MATLAB's exact digits are left out:
+  for example, MATLAB prints `det([1 2; 3 4])` as `-2.0000` (LU round-off), while MiniLab's
+  elimination gives exactly `-2`.

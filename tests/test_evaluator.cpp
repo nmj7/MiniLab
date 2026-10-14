@@ -377,3 +377,114 @@ TEST(Interpreter, EmptyInputIsOk) {
     EXPECT_TRUE(r.outputs.empty());
     EXPECT_FALSE(r.error.has_value());
 }
+
+// ---- Indexing (Milestone 4) ------------------------------------------------------------
+
+TEST_F(EvaluatorTest, IndexSingleElement) {
+    exec("A = [1 2; 3 4];");
+    EXPECT_EQ(eval("A(2, 1)"), M::scalar(3));
+    EXPECT_EQ(eval("A(1, 2)"), M::scalar(2));
+}
+
+TEST_F(EvaluatorTest, LinearIndexIsColumnMajor) {
+    exec("A = [1 2; 3 4];");
+    EXPECT_EQ(eval("A(2)"), M::scalar(3));
+    EXPECT_EQ(eval("A(3)"), M::scalar(2));
+    EXPECT_EQ(eval("A(:)"), (M{{1}, {3}, {2}, {4}}));
+}
+
+TEST_F(EvaluatorTest, ColonSelectsRowsAndColumns) {
+    exec("A = [1 2 3; 4 5 6];");
+    EXPECT_EQ(eval("A(2, :)"), (M{{4, 5, 6}}));
+    EXPECT_EQ(eval("A(:, 1)"), (M{{1}, {4}}));
+    EXPECT_EQ(eval("A(:, :)"), (M{{1, 2, 3}, {4, 5, 6}}));
+    EXPECT_EQ(eval("A()"), (M{{1, 2, 3}, {4, 5, 6}}));
+}
+
+TEST_F(EvaluatorTest, VectorAndRangeIndices) {
+    exec("A = [1 2 3; 4 5 6]; v = 10:10:50; c = v';");
+    EXPECT_EQ(eval("A([1 2], 2)"), (M{{2}, {5}}));
+    EXPECT_EQ(eval("A(2, 2:3)"), (M{{5, 6}}));
+    EXPECT_EQ(eval("v([1 3 5])"), (M{{10, 30, 50}}));
+    EXPECT_EQ(eval("v(2:4)"), (M{{20, 30, 40}}));
+    EXPECT_EQ(eval("c([1 2])"), (M{{10}, {20}}));   // a column keeps its orientation
+    EXPECT_EQ(eval("A([1 2 3])"), (M{{1, 4, 2}}));  // a matrix takes the index's shape
+    EXPECT_EQ(eval("A([1; 2])"), (M{{1}, {4}}));
+    EXPECT_EQ(eval("v([3 3])"), (M{{30, 30}}));
+}
+
+TEST_F(EvaluatorTest, IndexIntoScalar) {
+    exec("x = 5;");
+    EXPECT_EQ(eval("x(1)"), M::scalar(5));
+    EXPECT_EQ(eval("x(1, 1)"), M::scalar(5));
+    EXPECT_EQ(eval("x([1 1 1])"), (M{{5, 5, 5}}));
+}
+
+TEST_F(EvaluatorTest, IndexErrors) {
+    exec("A = [1 2; 3 4];");
+    try {
+        exec("A(3, 1)");
+        FAIL();
+    } catch (const IndexError& e) {
+        EXPECT_STREQ(e.what(), "Index (3,1) exceeds matrix dimensions (2x2).");
+    }
+    EXPECT_THROW(exec("A(1, 3)"), IndexError);
+    EXPECT_THROW(exec("A(5)"), IndexError);
+    EXPECT_THROW(exec("A(0)"), IndexError);
+    EXPECT_THROW(exec("A(-1)"), IndexError);
+    EXPECT_THROW(exec("A(1.5)"), IndexError);
+    EXPECT_THROW(exec("A(1, 1, 1)"), IndexError);
+}
+
+TEST_F(EvaluatorTest, VariableNamedLikeBuiltinIsIndexed) {
+    exec("sum = [4 5 6];");
+    EXPECT_EQ(eval("sum(2)"), M::scalar(5));
+}
+
+// ---- Index assignment ------------------------------------------------------------------
+
+TEST_F(EvaluatorTest, AssignElement) {
+    exec("A = [1 2; 3 4];");
+    const auto shown = exec("A(1, 2) = 9");
+    ASSERT_TRUE(shown.has_value());
+    EXPECT_EQ(shown->name, "A");
+    EXPECT_EQ(shown->value.matrix(), (M{{1, 9}, {3, 4}}));
+    EXPECT_EQ(var("A"), (M{{1, 9}, {3, 4}}));
+    EXPECT_FALSE(evaluator.environment().has("ans"));
+}
+
+TEST_F(EvaluatorTest, AssignRowsColumnsAndLinear) {
+    exec("A = zeros(2, 3);");
+    exec("A(2, :) = [7 8 9];");
+    EXPECT_EQ(var("A"), (M{{0, 0, 0}, {7, 8, 9}}));
+    exec("A(:, 1) = 5;");  // scalar fills the selection
+    EXPECT_EQ(var("A"), (M{{5, 0, 0}, {5, 8, 9}}));
+    exec("A(4) = -1;");    // column-major position 4 is (2, 2)
+    EXPECT_EQ(var("A"), (M{{5, 0, 0}, {5, -1, 9}}));
+    exec("A(:) = 1:6;");   // fills in column-major order
+    EXPECT_EQ(var("A"), (M{{1, 3, 5}, {2, 4, 6}}));
+    exec("A([1 2], [1 3]) = [10 30; 20 40];");
+    EXPECT_EQ(var("A"), (M{{10, 3, 30}, {20, 4, 40}}));
+}
+
+TEST_F(EvaluatorTest, AssignVectorElements) {
+    exec("v = 1:5; v([1 3]) = [100 300];");
+    EXPECT_EQ(var("v"), (M{{100, 2, 300, 4, 5}}));
+}
+
+TEST_F(EvaluatorTest, AssignSuppressed) {
+    exec("A = [1 2];");
+    EXPECT_FALSE(exec("A(1) = 3;").has_value());
+    EXPECT_EQ(var("A"), (M{{3, 2}}));
+}
+
+TEST_F(EvaluatorTest, AssignErrorsLeaveMatrixUnchanged) {
+    exec("A = [1 2; 3 4];");
+    EXPECT_THROW(exec("A(3, 1) = 5"), IndexError);  // growing is not supported
+    EXPECT_THROW(exec("A(1, :) = [1 2 3]"), DimensionError);
+    EXPECT_THROW(exec("A(0) = 1"), IndexError);
+    EXPECT_THROW(exec("A(1) = nothing"), UndefinedNameError);
+    EXPECT_EQ(var("A"), (M{{1, 2}, {3, 4}}));
+    EXPECT_THROW(exec("B(1) = 1"), UndefinedNameError);
+    EXPECT_FALSE(evaluator.environment().has("B"));
+}

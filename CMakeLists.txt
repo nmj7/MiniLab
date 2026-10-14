@@ -52,8 +52,13 @@ if(MINILAB_BUILD_TESTS)
     tests/test_parser.cpp
     tests/test_formatter.cpp
     tests/test_evaluator.cpp
+    tests/test_builtins.cpp
+    tests/test_errors.cpp
+    tests/test_golden.cpp
   )
   target_link_libraries(minilab_tests PRIVATE minilab_core GTest::gtest_main)
+  target_compile_definitions(minilab_tests PRIVATE
+    MINILAB_GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/golden")
   target_compile_options(minilab_tests PRIVATE
     $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall -Wextra -Wpedantic>)
 

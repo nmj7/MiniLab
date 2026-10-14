@@ -1,0 +1,6 @@
+Error: Unrecognized function or variable 'xx'.
+Error: Arrays have incompatible sizes for this operation (2x2 + 3x1).
+Error: Incorrect dimensions for matrix multiplication. Inner dimensions must agree (2x2 * 1x3).
+Error: Too many input arguments for 'eye'.
+Error: Index (3,1) exceeds matrix dimensions (2x2).
+Error: Unexpected ']' at line 1, column 8.
