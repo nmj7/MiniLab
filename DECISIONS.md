@@ -33,3 +33,36 @@ working rules, the default is MATLAB's behavior.
   division gives wrong answers. `Matrix<int>` tests cover arithmetic and transpose.
 - **`.^` with a negative base and fractional exponent** returns NaN (C++ `std::pow`), where
   MATLAB returns a complex number. Complex numbers are out of scope.
+
+## Milestone 2: lexer and parser
+
+- **`^` is left-associative, not right.** The spec's grammar rule `power := postfix [ '^' unary ]`
+  makes `2^3^2` mean `2^(3^2) = 512`, but the spec's own test says it is 64, which is MATLAB's
+  left-to-right behavior. The parser uses `power := postfix { ('^' | '.^') exponent | "'" }`.
+  This also gives `^` and `'` the same precedence, evaluated left to right as in MATLAB, so
+  `A^2'` is `(A^2)'`.
+- **A sign after `^` binds to the next operand only** (`exponent := ('-'|'+') exponent | callOrPrimary`),
+  so `2^-1` is 0.5 and `-2^-2` is -0.25, as in MATLAB. `-2^2` stays `-(2^2) = -4`.
+- **Only a name can take an argument list.** `f(1)(2)`, `(A)(1)` and `A'(1)` are syntax errors
+  (`Unexpected '('`), matching MATLAB, which rejects chained indexing on a result.
+- **Index assignment is found by look-ahead.** A statement that reads `IDENT ( ... ) =` is an
+  `IndexAssignStmt`. The grammar in the spec only lists `IDENT '=' expression`; the extra form
+  is needed for `A(i, j) = value` from the indexing section.
+- **Rows require commas in the parser** (`row := expression { ',' expression }`). The spec shows the
+  comma as optional, but the lexer already inserts implicit commas wherever whitespace separates
+  elements, so the parser never needs to guess.
+- **Matrix literals accept extra separators** as MATLAB does: leading or trailing newlines,
+  `[1 2;]`, `[1, 2,]` and `[;]` (empty).
+- **Whitespace rules inside `[ ]`.** A space before `(` starts a new element (`[a (1)]` is two
+  elements, `[a(1)]` is indexing). A `+`/`-` with a space before it and none after starts a new
+  element (`[1 -2]`, `[a +b]`). Inside parentheses within brackets, whitespace is ignored.
+- **Number lexing.** `1.*2` lexes as `1 .* 2` (the dot belongs to the operator). `2e` is the number 2
+  followed by the name `e`, since an exponent needs digits.
+- **Syntax error wording.** Besides the spec's `Unexpected ']' at line 1, column 8.`, the parser
+  says `Unexpected end of input at ...` and `Unexpected end of line at ...`. The lexer says
+  `Invalid character '$' at ...` and, for a quote that is not a transpose,
+  `Strings are not supported at line L, column C.`
+- **`Value` exists early.** The AST's `accept` returns a `Value` as the spec requires, so a minimal
+  `Value` (a wrapper around `Matrix<double>`) was added now; Milestone 3 fills it out.
+- **A `StmtVisitor` for statements.** The spec names a visitor only for expressions. Statements use
+  the same pattern, with `void` results, so the evaluator dispatches on statement type the same way.
