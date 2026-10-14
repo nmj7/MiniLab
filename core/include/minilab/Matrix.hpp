@@ -326,6 +326,37 @@ public:
         return r;
     }
 
+    // ---- Generic element-wise helpers ------------------------------------
+
+    // Applies f to every element, keeping the shape.
+    template <typename F>
+    Matrix map(F f) const {
+        Matrix result(rows_, cols_);
+        std::transform(data_.begin(), data_.end(), result.data_.begin(), f);
+        return result;
+    }
+
+    // Applies a binary op element by element, broadcasting a 1x1 operand.
+    // `symbol` names the operation in the DimensionError message.
+    template <typename F>
+    Matrix elementwise(const Matrix& b, const char* symbol, F f) const {
+        if (b.isScalar() && !isScalar()) {
+            const T s = b.data_[0];
+            return map([&](T x) { return f(x, s); });
+        }
+        if (isScalar() && !b.isScalar()) {
+            const T s = data_[0];
+            return b.map([&](T y) { return f(s, y); });
+        }
+        if (rows_ != b.rows_ || cols_ != b.cols_) {
+            throw DimensionError("Arrays have incompatible sizes for this operation (" +
+                                 shapeString() + " " + symbol + " " + b.shapeString() + ").");
+        }
+        Matrix result(rows_, cols_);
+        std::transform(data_.begin(), data_.end(), b.data_.begin(), result.data_.begin(), f);
+        return result;
+    }
+
 private:
     static DimensionError concatenationError() {
         return DimensionError("Dimensions of arrays being concatenated are not consistent.");
@@ -344,33 +375,6 @@ private:
             throw IndexError("Index (" + std::to_string(i + 1) + "," + std::to_string(j + 1) +
                              ") exceeds matrix dimensions (" + shapeString() + ").");
         }
-    }
-
-    template <typename F>
-    Matrix map(F f) const {
-        Matrix result(rows_, cols_);
-        std::transform(data_.begin(), data_.end(), result.data_.begin(), f);
-        return result;
-    }
-
-    // Applies a binary op element by element, broadcasting a 1x1 operand.
-    template <typename F>
-    Matrix elementwise(const Matrix& b, const char* symbol, F f) const {
-        if (b.isScalar() && !isScalar()) {
-            const T s = b.data_[0];
-            return map([&](T x) { return f(x, s); });
-        }
-        if (isScalar() && !b.isScalar()) {
-            const T s = data_[0];
-            return b.map([&](T y) { return f(s, y); });
-        }
-        if (rows_ != b.rows_ || cols_ != b.cols_) {
-            throw DimensionError("Arrays have incompatible sizes for this operation (" +
-                                 shapeString() + " " + symbol + " " + b.shapeString() + ").");
-        }
-        Matrix result(rows_, cols_);
-        std::transform(data_.begin(), data_.end(), b.data_.begin(), result.data_.begin(), f);
-        return result;
     }
 
     void requireInnerDimensions(const Matrix& b) const {

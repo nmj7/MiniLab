@@ -9,14 +9,9 @@
 
 namespace minilab {
 
-// Data for one line chart produced by plot(x, y).
-struct PlotData {
-    std::vector<double> x;
-    std::vector<double> y;
-};
-
-// One piece of display text. `kind` is "value" for a shown variable; `name`
-// is the variable it belongs to ("ans" for unnamed results).
+// One piece of display text. `kind` is "value" for a shown variable, with
+// `name` the variable it belongs to ("ans" for unnamed results), or "text"
+// for output printed by a built-in such as who.
 struct OutputEntry {
     std::string kind;
     std::string name;
@@ -25,7 +20,8 @@ struct OutputEntry {
 
 // The outcome of evaluating one chunk of source. Statements run in order
 // until one fails; outputs from the statements before it are kept. `error`
-// and each warning hold the full display text, e.g. "Error: ...".
+// and each warning hold the full display text, e.g. "Error: ...". `plot`
+// holds the data of the last plot() call, if any.
 struct Result {
     bool ok = true;
     std::vector<OutputEntry> outputs;
@@ -41,6 +37,10 @@ struct VariableInfo {
     std::size_t cols = 0;
     std::string preview;
 };
+
+// Every line of a Result as the CLI prints it: warnings, then outputs, then
+// the error, each followed by a newline. Plot data is not included.
+std::string formatResult(const Result& result);
 
 // Interpreter is the single entry point to the MiniLab core, used by both the
 // native CLI and the WebAssembly bindings. It runs source text through the

@@ -19,6 +19,10 @@ Result Interpreter::evaluate(const std::string& source) {
         for (const std::string& w : evaluator_.takeWarnings()) {
             result.warnings.push_back(Formatter::formatWarning(w));
         }
+        for (std::string& text : evaluator_.takeMessages()) {
+            result.outputs.push_back({"text", "", std::move(text)});
+        }
+        if (auto plot = evaluator_.takePlot()) result.plot = std::move(plot);
     };
 
     Program program;
@@ -62,6 +66,14 @@ std::vector<VariableInfo> Interpreter::variables() const {
         infos.push_back({name, m.rows(), m.cols(), Formatter::preview(m)});
     }
     return infos;
+}
+
+std::string formatResult(const Result& result) {
+    std::string out;
+    for (const std::string& warning : result.warnings) out += warning + "\n";
+    for (const OutputEntry& output : result.outputs) out += output.text + "\n";
+    if (result.error) out += *result.error + "\n";
+    return out;
 }
 
 void Interpreter::clear() { evaluator_.environment().clear(); }

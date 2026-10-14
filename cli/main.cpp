@@ -13,10 +13,13 @@
 
 namespace {
 
+// Prints a result; plots cannot be drawn in a terminal, so a notice stands in.
 void printResult(const minilab::Result& result) {
-    for (const std::string& warning : result.warnings) std::cout << warning << '\n';
-    for (const minilab::OutputEntry& output : result.outputs) std::cout << output.text << '\n';
-    if (result.error) std::cout << *result.error << '\n';
+    std::cout << minilab::formatResult(result);
+    if (result.plot) {
+        std::cout << "Plot created with " << result.plot->x.size()
+                  << " points. Plots are shown in the web workspace.\n";
+    }
 }
 
 bool isBlank(const std::string& line) {
