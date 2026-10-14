@@ -187,3 +187,51 @@ working rules, the default is MATLAB's behavior.
   browser and the native CLI print identical text. Both run in the CI `web` job.
 - **CI `web` job scope.** For now it builds the module and runs the two Node checks. `npm ci`,
   Vitest and `npm run build` are added in Milestone 6, when `web/` exists.
+
+## Milestone 6: frontend
+
+- **Stack versions** (resolved by npm): React 18.3.1, Vite 5.4, TypeScript 5.6, Vitest 2.1,
+  Playwright 1.64, react-plotly.js 2.6 with `plotly.js-basic-dist-min` 2.35 through the
+  `react-plotly.js/factory` entry, so the bundle carries Plotly's basic (line chart) build
+  only. JetBrains Mono is bundled from `@fontsource/jetbrains-mono`, so no external font request.
+- **Plotly loads lazily.** `PlotPanel` is a `React.lazy` chunk (~1.1 MB, ~377 kB gzipped) fetched on
+  the first `plot`, so the first page load is the app (~160 kB) plus the WebAssembly module
+  (~250 kB). The Vite chunk-size warning limit is raised to 1200 kB for that chunk.
+- **One session per page.** `loadEngine()` creates a single `MiniLabSession` that lives for the
+  page, so `delete()` is never needed; a failed load is not cached, so a retry can succeed.
+- **Engine wrapper testability.** `createEngine(rawSession)` is separate from `loadEngine` so
+  Vitest can check JSON parsing with a fake session; one more Vitest case loads the real
+  WebAssembly module in Node.
+- **Examples run line by line.** Each line of an example runs as its own command, exactly as if
+  typed, so the transcript and history show every step and comments read as narration. A short
+  italic notice ("Running example: ...") marks where each example starts.
+- **`clc` is handled by the frontend** and never reaches the engine; it is still recorded in
+  history. **`clear`** goes to the engine like any command. The **Clear workspace** button calls
+  `engine.clear()` and prints a notice.
+- **History records every command**, including repeats, newest at the bottom, capped at 500 and
+  saved to `localStorage` under `minilab.history` (reads and writes wrapped in try/catch). A
+  Clear button empties it. Up/Down only browse history when the caret is on the first/last line
+  of the input, so they still move within a multi-line command; the unsent draft is restored
+  after stepping past the newest entry.
+- **Workspace interactions.** The variable name is a button that inserts the name at the caret;
+  clicking anywhere else on the row (or Enter on the focused row) opens the matrix view. Matrices
+  over 100 elements have no `data`, so the matrix view explains how to index into them instead.
+  Matrix view cells show integers as-is and other numbers to 4 decimals.
+- **Theme.** Follows `prefers-color-scheme` until the user toggles it; the choice is saved in
+  `localStorage` (`minilab.theme`) and applied as `data-theme` on `<html>`.
+- **Narrow screens (< 900 px).** The history and workspace panels become two toggle tabs above the
+  command window ("Workspace (n)" and "History"); the selected panel appears above the command
+  window, capped at 40% of the viewport height. The header's "Clear workspace" shortens to
+  "Clear" (its accessible name stays "Clear workspace").
+- **Plots use the default aspect ratio**, like MATLAB's `plot` without `axis equal`, so the rotated
+  square in the example looks stretched; MiniLab has no `axis` command.
+- **Original visual design.** Neutral surfaces with a teal accent, a bracket-and-dots mark drawn as
+  inline SVG, and no MathWorks names, logos or styling.
+- **Tests beyond the spec.** Besides the required Playwright smoke test (`tests/e2e/smoke.spec.ts`),
+  `tests/e2e/features.spec.ts` checks each interface behavior in the spec: Enter/Shift+Enter,
+  arrow-key history, `clc` vs `clear`, error and warning colors, history click/double-click and
+  persistence across reload, name insertion, the matrix view, the plot panel, every example from
+  the keyboard, Escape on the menu, the Clear workspace button, theme toggling, and the narrow
+  layout without horizontal scrolling. CI runs both, after Vitest and `npm run build`.
+- **Golden cases** grew from 20 to 27 (seven new files), all written by hand, not produced by
+  running MATLAB; the native and WebAssembly runners both pass all 27.

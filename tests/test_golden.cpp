@@ -59,4 +59,4 @@ INSTANTIATE_TEST_SUITE_P(Golden, GoldenTest, ::testing::ValuesIn(goldenCases()),
                              return info.param;
                          });
 
-TEST(GoldenSuite, HasAtLeastFifteenCases) { EXPECT_GE(goldenCases().size(), 15u); }
+TEST(GoldenSuite, HasAtLeastTwentyFiveCases) { EXPECT_GE(goldenCases().size(), 25u); }

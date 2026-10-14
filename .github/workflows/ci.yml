@@ -29,6 +29,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
       - name: Configure WebAssembly build
         run: emcmake cmake -S . -B build-wasm -DCMAKE_BUILD_TYPE=Release
       - name: Build WebAssembly module
@@ -37,3 +39,18 @@ jobs:
         run: node wasm/smoke_test.mjs
       - name: Run golden cases through WebAssembly
         run: node wasm/golden_test.mjs
+      - name: Install web dependencies
+        working-directory: web
+        run: npm ci
+      - name: Unit tests (Vitest)
+        working-directory: web
+        run: npm test
+      - name: Build site
+        working-directory: web
+        run: npm run build
+      - name: Install Playwright browser
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+      - name: Browser tests (Playwright)
+        working-directory: web
+        run: npm run test:e2e
