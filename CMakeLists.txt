@@ -75,6 +75,11 @@ else()
   add_executable(minilab cli/main.cpp)
   target_link_libraries(minilab PRIVATE minilab_core)
   target_compile_options(minilab PRIVATE ${MINILAB_WARNINGS})
+
+  # ---- Benchmark: naive vs cache-friendly multiplication ----
+  add_executable(minilab_bench cli/bench.cpp)
+  target_link_libraries(minilab_bench PRIVATE minilab_core)
+  target_compile_options(minilab_bench PRIVATE ${MINILAB_WARNINGS})
 endif()
 
 # ---- Tests ----
