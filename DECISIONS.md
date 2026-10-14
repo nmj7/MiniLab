@@ -235,3 +235,23 @@ working rules, the default is MATLAB's behavior.
   layout without horizontal scrolling. CI runs both, after Vitest and `npm run build`.
 - **Golden cases** grew from 20 to 27 (seven new files), all written by hand, not produced by
   running MATLAB; the native and WebAssembly runners both pass all 27.
+
+## Milestone 7: polish and deploy
+
+- **Sanitizer job is strict.** CI builds with `-fsanitize=address,undefined -fno-sanitize-recover=all`,
+  so any undefined behavior fails the test instead of only printing a report, and enables leak
+  detection (`ASAN_OPTIONS=detect_leaks=1`) on Linux. Earlier local sanitizer runs did not use
+  `-fno-sanitize-recover`; the suite was re-run with it before this milestone and passed with no
+  reports. (macOS AddressSanitizer does not check for leaks, so leak checking happens in CI only.)
+- **Benchmark numbers come from a separate Release build** (`build-release/`, `-O3`). The local
+  `build/` directory used for development is a Debug build; timings from it were discarded.
+  The benchmark reports the median of several runs and checks that both products match before
+  timing. All three recorded runs are in `docs/benchmark-results.md`; the README quotes run 2
+  (the middle 512x512 speedup of the three).
+- **Deploy is defined but not yet run.** The `deploy` job uploads `web/dist` (from the `web` job,
+  on `main` only) with `actions/upload-pages-artifact` and publishes it with
+  `actions/deploy-pages`, after `native`, `sanitizers` and `web` pass. The repository has not been
+  pushed, so the README uses `OWNER/REPO` placeholders for the badge and demo link.
+- **README visuals were captured from the real app** with Playwright against `vite preview`
+  (`docs/demo.gif`, 12 frames assembled with Pillow; `docs/screenshot-light.png`,
+  `docs/screenshot-dark.png`).
