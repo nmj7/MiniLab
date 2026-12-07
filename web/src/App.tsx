@@ -4,6 +4,7 @@
 // panels collapse into tabs above the command window.
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { CommandWindow, type TranscriptEntry, type TranscriptKind } from "./components/CommandWindow";
+import { Corgi } from "./components/Corgi";
 import { ExamplesMenu } from "./components/ExamplesMenu";
 import { HistoryPanel } from "./components/HistoryPanel";
 import { MatrixView } from "./components/MatrixView";
@@ -158,6 +159,7 @@ export default function App() {
           </svg>
           <h1>MiniLab</h1>
         </div>
+        {!narrow && <Corgi />}
         <div className="header-actions">
           <ExamplesMenu onRun={runExample} disabled={!engineReady} />
           <button
