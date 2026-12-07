@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { FACTS, factAt } from "../facts";
 import { useMediaQuery } from "../hooks";
 
-const CORGI_WIDTH = 52;
+const CORGI_WIDTH = 58;
 const SPEED = 38; // px per second
 const TALK_MS = 7000;
 
@@ -97,46 +97,49 @@ export function Corgi() {
   );
 }
 
-/** An original side-view corgi, facing right. Legs swing while walking. */
+/** An original side-view corgi, facing right: round body, short legs. Legs swing and it waddles while walking. */
 function CorgiSvg() {
   const fur = "#e08a3c";
   const white = "#fff8ef";
   const dark = "#2b1d14";
   return (
-    <svg viewBox="0 0 64 44" width={CORGI_WIDTH} height={36} aria-hidden="true">
-      {/* back legs */}
+    <svg viewBox="0 0 64 44" width={CORGI_WIDTH} height={40} aria-hidden="true">
+      {/* stubby back legs */}
       <g className="leg leg-a">
-        <rect x="15" y="28" width="5" height="11" rx="2.5" fill={fur} />
-        <rect x="15" y="36" width="5" height="3.5" rx="1.5" fill={white} />
+        <rect x="13" y="33" width="6.5" height="8" rx="3" fill={fur} />
+        <rect x="13" y="38.5" width="6.5" height="3" rx="1.5" fill={white} />
       </g>
       <g className="leg leg-b">
-        <rect x="21" y="28" width="5" height="11" rx="2.5" fill={fur} />
-        <rect x="21" y="36" width="5" height="3.5" rx="1.5" fill={white} />
+        <rect x="21" y="33" width="6.5" height="8" rx="3" fill={fur} />
+        <rect x="21" y="38.5" width="6.5" height="3" rx="1.5" fill={white} />
       </g>
-      {/* front legs */}
+      {/* stubby front legs */}
       <g className="leg leg-b">
-        <rect x="38" y="28" width="5" height="11" rx="2.5" fill={fur} />
-        <rect x="38" y="36" width="5" height="3.5" rx="1.5" fill={white} />
+        <rect x="36" y="33" width="6.5" height="8" rx="3" fill={fur} />
+        <rect x="36" y="38.5" width="6.5" height="3" rx="1.5" fill={white} />
       </g>
       <g className="leg leg-a">
-        <rect x="44" y="28" width="5" height="11" rx="2.5" fill={fur} />
-        <rect x="44" y="36" width="5" height="3.5" rx="1.5" fill={white} />
+        <rect x="43" y="33" width="6.5" height="8" rx="3" fill={fur} />
+        <rect x="43" y="38.5" width="6.5" height="3" rx="1.5" fill={white} />
       </g>
-      {/* tail nub, body, belly */}
-      <circle cx="11" cy="20" r="3.5" fill={fur} />
-      <ellipse cx="30" cy="24" rx="19" ry="9" fill={fur} />
-      <ellipse cx="31" cy="29" rx="13" ry="4" fill={white} />
-      {/* chest and head */}
-      <ellipse cx="46" cy="25" rx="5.5" ry="7" fill={white} />
-      <polygon points="44,11 46,1 51,9" fill={fur} />
-      <polygon points="50,9 55,1 56,11" fill={fur} />
-      <polygon points="46,9 47,4 49.5,9" fill="#f2b8a0" />
-      <polygon points="52,9 54.5,4 54.5,10" fill="#f2b8a0" />
-      <circle cx="50" cy="16" r="8" fill={fur} />
-      <ellipse cx="56.5" cy="19" rx="5.5" ry="3.6" fill={white} />
-      <circle cx="61.3" cy="18" r="1.4" fill={dark} />
-      <circle cx="52.5" cy="14" r="1.3" fill={dark} />
-      <path d="M56 21.5q2 1.5 4 0" fill="none" stroke={dark} strokeWidth="0.9" strokeLinecap="round" />
+      {/* fluffy tail nub, round loaf of a body, big white belly */}
+      <circle cx="8.5" cy="21" r="4.5" fill={fur} />
+      <circle cx="7.5" cy="20" r="2" fill={white} />
+      <ellipse cx="30" cy="25" rx="22" ry="13" fill={fur} />
+      <ellipse cx="30" cy="32.5" rx="16" ry="5.5" fill={white} />
+      {/* fluffy chest and head */}
+      <ellipse cx="47" cy="27" rx="7" ry="8.5" fill={white} />
+      <polygon points="44,11 46,0.5 52,7" fill={fur} />
+      <polygon points="51,7 57,0.5 58.5,11" fill={fur} />
+      <polygon points="46,8.5 47,3.5 50,7.5" fill="#f2b8a0" />
+      <polygon points="53,7.5 56,3.5 56.5,9" fill="#f2b8a0" />
+      <circle cx="51" cy="15" r="9.5" fill={fur} />
+      <ellipse cx="57.5" cy="18.5" rx="5.8" ry="4" fill={white} />
+      <circle cx="62" cy="17.2" r="1.5" fill={dark} />
+      <circle cx="53.5" cy="13" r="1.4" fill={dark} />
+      <circle cx="53.9" cy="12.6" r="0.45" fill={white} />
+      <circle cx="51.5" cy="18.8" r="1.7" fill="#f2a08a" opacity="0.6" />
+      <path d="M56.5 21q2 1.6 4 0" fill="none" stroke={dark} strokeWidth="0.9" strokeLinecap="round" />
     </svg>
   );
 }

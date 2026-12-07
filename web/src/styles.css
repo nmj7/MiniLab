@@ -696,13 +696,18 @@ code {
 }
 
 @keyframes corgi-step {
-  from { transform: rotate(-18deg); }
-  to { transform: rotate(18deg); }
+  from { transform: rotate(-22deg); }
+  to { transform: rotate(22deg); }
 }
 
+/* A side-to-side waddle, since the legs are so short. */
 @keyframes corgi-bob {
-  from { translate: 0 0; }
-  to { translate: 0 -1.5px; }
+  from { translate: 0 0; rotate: -3deg; }
+  to { translate: 0 -1px; rotate: 3deg; }
+}
+
+.corgi-button svg {
+  transform-origin: 50% 100%;
 }
 
 .corgi-bubble {
